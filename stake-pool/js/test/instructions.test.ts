@@ -395,4 +395,16 @@ describe('StakePoolProgram', () => {
       expect(Buffer.from(data.uri).toString()).toBe(uri);
     });
   });
+
+  describe('off-curve PDA and PQ owners', () => {
+    it('should allow off-curve PDA owners in depositSol without throwing TokenOwnerOffCurveError', async () => {
+      connection.getAccountInfo = jest.fn(async () => stakePoolAccount);
+      connection.getBalance = jest.fn(async () => 10 * LAMPORTS_PER_SOL);
+      const [pdaOwner] = PublicKey.findProgramAddressSync([Buffer.from('vault')], stakePoolAddress);
+      expect(PublicKey.isOnCurve(pdaOwner.toBytes())).toBe(false);
+
+      const res = await depositSol(connection, stakePoolAddress, pdaOwner, LAMPORTS_PER_SOL);
+      expect(res.instructions.length).toBeGreaterThanOrEqual(3);
+    });
+  });
 });
